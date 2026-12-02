@@ -1,3 +1,12 @@
+// Sprout Seasons — our entry for the best gardening game bounty.
+// A snack and cake garden, not a vegetable patch: mystery seeds grow
+// surprise treats, neighbours' ripe treats can be stolen, and every
+// first harvest unlocks a page of the snack encyclopedia. Rarer treats
+// sell for more coins, so the coins feed back into better mystery seeds.
+// The game itself is a single self-contained page under game/, with no
+// network requests and no external assets; this program just hands it
+// in, the way the kit's hand-in works, and writes the dossier the
+// judge reads from it.
 // A working best-game-01 entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
@@ -43,6 +52,7 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  console.log('Sprout Seasons handed in: game/ and screenshots/ copied, dossier.json written.');
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
