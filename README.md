@@ -1,8 +1,13 @@
+[![make.fun · best-gardening-game-20261201-2200](https://make.fun/badge/best-gardening-game-20261201-2200.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
+[![rank](https://make.fun/badge/best-gardening-game-20261201-2200/ArthasJ617/sprout-seasons-gardening-game/rank.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
+[![reward](https://make.fun/badge/best-gardening-game-20261201-2200/ArthasJ617/sprout-seasons-gardening-game/reward.svg)](https://make.fun/bounty/best-gardening-game-20261201-2200?utm_source=github&utm_medium=readme&utm_campaign=best-gardening-game-20261201-2200)
+
 # Sprout Seasons — a snack & cake gardening game
 
 An original gardening game built for the make.fun bounty
 **“Make the best gardening game”** ($100, 50 paid places,
-deadline 2 Dec 2026 22:00 UTC / 3 Dec 06:00 CST).
+deadline 2 Dec 2026 22:00 UTC / 3 Dec 06:00 CST). See the bounty at
+[make.fun](https://make.fun/bounty/best-gardening-game-20261201-2200).
 
 It plays **offline in a desktop browser from its own static files** —
 no network requests, no CDN, no external assets. All art is drawn in
