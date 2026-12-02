@@ -1,0 +1,17 @@
+{
+  "name": "makefun-gardening-game",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "An original gardening game built for the make.fun bounty **“Make the best gardening game”** ($100, 50 paid places, deadline 2 Dec 2026 22:00 UTC / 3 Dec 06:00 CST).",
+  "main": "index.js",
+  "scripts": {
+    "build": "node main.ts",
+    "test": "node scripts/test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "playwright": "^1.65.2"
+  }
+}
