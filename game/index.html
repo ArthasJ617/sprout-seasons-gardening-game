@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprout Seasons — Snack &amp; Cake Garden</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --soil: #8b5a2b; --soil-dark: #6b4423; --grass: #7ec850; --grass-dark: #5da83c;
+    --wood: #a06b3a; --cream: #fff8e7; --ink: #2d2418; --gold: #f5b301;
+    --sky: #bfe8ff; --panel: #fffdf5;
+  }
+  body {
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif;
+    background: linear-gradient(180deg, #9fd8f5 0%, #c9ecff 30%, #e8f7d9 30.5%, #a8d97a 100%);
+    color: var(--ink); min-height: 100vh; padding: 10px 14px 20px;
+  }
+  header { text-align: center; margin-bottom: 8px; }
+  header h1 { font-size: 30px; letter-spacing: 1px; color: #2f6b1e; text-shadow: 2px 2px 0 #fff; }
+  header h1 span { color: #e07b00; }
+  header p { font-size: 13px; color: #4a5a3a; margin-top: 2px; }
+  #hud {
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 8px auto 10px; max-width: 1180px;
+  }
+  .chip {
+    background: var(--panel); border: 3px solid #6b4423; border-radius: 12px;
+    padding: 6px 14px; font-weight: bold; font-size: 16px; box-shadow: 2px 2px 0 rgba(0,0,0,.15);
+  }
+  .chip small { display: block; font-size: 10px; color: #8a7a5a; letter-spacing: 1px; text-transform: uppercase; }
+  .chip.season-spring { background: #e6f7d4; }
+  .chip.season-summer { background: #fff3b0; }
+  .chip.season-autumn { background: #ffe0b3; }
+  .chip.season-winter { background: #ddeeff; }
+  #hand { background: #eaf6ff; border-color: #2b6cb0; }
+  #layout { display: flex; gap: 14px; max-width: 1180px; margin: 0 auto; align-items: flex-start; }
+  /* Garden */
+  #garden-wrap { flex: 1 1 640px; background: #6fae4e; border: 4px solid #4a7a2e; border-radius: 16px; padding: 12px; box-shadow: 4px 4px 0 rgba(0,0,0,.15); }
+  #garden-wrap h2, #sidebar h2 { font-size: 15px; letter-spacing: 1px; color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,.3); margin-bottom: 8px; }
+  #garden { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .plot {
+    aspect-ratio: 1; background: var(--soil); border: 3px solid var(--soil-dark); border-radius: 10px;
+    cursor: pointer; position: relative; overflow: hidden;
+  }
+  .plot:hover { outline: 3px solid #fff; }
+  .plot.watered { background: #5d3a1a; border-color: #3f2712; }
+  .plot.watered::after { content: "💧"; position: absolute; right: 2px; top: 0; font-size: 12px; }
+  .plot.mature { outline: 3px solid var(--gold); }
+  .plot canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  .plot .label {
+    position: absolute; left: 3px; bottom: 1px; font-size: 10px; font-weight: bold;
+    color: #fff; text-shadow: 1px 1px 0 #000; pointer-events: none;
+  }
+  #tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .tool {
+    flex: 1 1 100px; background: var(--cream); border: 3px solid #6b4423; border-radius: 10px;
+    padding: 7px 6px; font-size: 13px; font-weight: bold; cursor: pointer; text-align: center;
+  }
+  .tool small { display: block; font-weight: normal; font-size: 11px; color: #7a6a4a; }
+  .tool.active { background: #ffe9a8; border-color: #e07b00; box-shadow: 0 0 0 2px #e07b00; }
+  .tool .can { font-size: 20px; display: block; }
+  #controls { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  button.big {
+    flex: 1; background: #2f9e44; color: #fff; border: 3px solid #1e6b2e; border-radius: 10px;
+    padding: 10px; font-size: 16px; font-weight: bold; cursor: pointer;
+  }
+  button.big:hover { background: #37b24d; }
+  button.big.secondary { background: #f5f5f5; color: var(--ink); border-color: #999; flex: 0 0 auto; }
+  #message {
+    margin-top: 10px; background: var(--panel); border: 2px dashed #a08a5a; border-radius: 8px;
+    padding: 7px 10px; font-size: 13px; min-height: 34px;
+  }
+  #help { margin-top: 8px; font-size: 12px; color: #eaffea; line-height: 1.5; }
+  #help b { color: #fff; }
+  /* Sidebar */
+  #sidebar { flex: 0 0 360px; display: flex; flex-direction: column; gap: 12px; }
+  .panel {
+    background: var(--panel); border: 4px solid #6b4423; border-radius: 14px; padding: 10px 12px;
+    box-shadow: 3px 3px 0 rgba(0,0,0,.12);
+  }
+  .panel h2 { color: var(--ink) !important; text-shadow: none !important; margin-bottom: 8px; }
+  .panel.flash { animation: flash 1s ease 2; }
+  @keyframes flash { 0%,100% { box-shadow: 3px 3px 0 rgba(0,0,0,.12); } 50% { box-shadow: 0 0 0 5px #e07b00; } }
+  .seed-row {
+    display: flex; align-items: center; gap: 8px; border: 2px solid #e0d0a8; border-radius: 10px;
+    padding: 6px 8px; margin-bottom: 6px; cursor: pointer; background: #fff;
+  }
+  .seed-row.active { border-color: #e07b00; background: #fff3d6; }
+  .seed-row .gift {
+    width: 40px; height: 40px; line-height: 40px; text-align: center; font-size: 24px;
+    border: 2px solid #d8c690; border-radius: 6px; flex: 0 0 auto;
+  }
+  .gift.t-ordinary { background: #e8dcc0; }
+  .gift.t-medium { background: #cfe4ff; }
+  .gift.t-high { background: #ffe9a8; }
+  .seed-row .info { flex: 1; font-size: 13px; line-height: 1.35; }
+  .seed-row .info b { font-size: 14px; }
+  .seed-row .info .sub { color: #7a6a4a; font-size: 11px; }
+  .odds { font-size: 11px; color: #7a6a4a; }
+  .odds b.common { color: #6b7a5a; } .odds b.rare { color: #2b6cb0; }
+  .odds b.epic { color: #9b4dca; } .odds b.legendary { color: #e07b00; }
+  .buy {
+    background: #ffd43b; border: 2px solid #b08900; border-radius: 8px; padding: 5px 8px;
+    font-weight: bold; cursor: pointer; font-size: 12px; white-space: nowrap;
+  }
+  .buy:disabled { opacity: .4; cursor: default; }
+  .buy.green { background: #8fce62; border-color: #4a7a2e; }
+  .buy.red { background: #ffb3a7; border-color: #a33; }
+  #harvest-list { font-size: 14px; line-height: 1.7; }
+  #harvest-list .row { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #d8c690; padding: 2px 0; gap: 6px; }
+  #harvest-list .row:last-child { border-bottom: 0; }
+  #harvest-list .row .nm { flex: 1; }
+  .rarity-tag { font-size: 10px; font-weight: bold; border-radius: 6px; padding: 1px 5px; color: #fff; }
+  .rarity-common { background: #7a8a6a; } .rarity-rare { background: #2b6cb0; }
+  .rarity-epic { background: #9b4dca; } .rarity-legendary { background: #e07b00; }
+  /* Neighbours */
+  .neigh {
+    border: 2px solid #e0d0a8; border-radius: 10px; padding: 7px 9px; margin-bottom: 6px; background: #fff;
+    font-size: 13px; line-height: 1.45;
+  }
+  .neigh .top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .neigh .top b { font-size: 14px; }
+  .neigh .sub { color: #7a6a4a; font-size: 11px; }
+  #steal-log { font-size: 12px; line-height: 1.6; max-height: 110px; overflow-y: auto; background: #fbf6e3; border-radius: 8px; padding: 6px 8px; }
+  #steal-log div { border-bottom: 1px dashed #e0d0a8; }
+  #steal-log div:last-child { border-bottom: 0; }
+  /* Encyclopedia */
+  #dex-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .dex-tile {
+    aspect-ratio: 1; border: 2px solid #d8c690; border-radius: 8px; background: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 20px; position: relative;
+  }
+  .dex-tile.locked { background: #e8e2d0; color: #9a8a6a; }
+  .dex-tile .cnt {
+    position: absolute; right: 1px; bottom: 0; font-size: 9px; font-weight: bold;
+    background: #2f9e44; color: #fff; border-radius: 6px; padding: 0 3px;
+  }
+  .dex-tile.sel { border-color: #e07b00; box-shadow: 0 0 0 2px #e07b00; }
+  #dex-detail { font-size: 12px; margin-top: 7px; min-height: 18px; color: #5a4a2a; }
+  /* Season calendar */
+  #calendar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .season {
+    border: 2px solid #cbb98a; border-radius: 10px; padding: 6px 4px; text-align: center; font-size: 12px;
+    background: #fbf6e3;
+  }
+  .season.current { border-color: #e07b00; background: #fff3d6; box-shadow: 0 0 0 2px #e07b00; }
+  .season .name { font-weight: bold; font-size: 13px; }
+  .season .mult { color: #7a6a4a; font-size: 11px; }
+  .season .days { margin-top: 4px; display: flex; gap: 2px; justify-content: center; flex-wrap: wrap; }
+  .season .day { width: 16px; height: 16px; line-height: 16px; border-radius: 50%; background: #e8ddb8; font-size: 9px; }
+  .season .day.done { background: #8fce62; color: #fff; }
+  .season .day.today { background: #e07b00; color: #fff; font-weight: bold; }
+  .season .day.future { background: #f0e8cc; }
+  /* Visit modal + summary overlay */
+  #visit, #summary {
+    display: none; position: fixed; inset: 0; background: rgba(20,30,10,.65);
+    align-items: center; justify-content: center; z-index: 10;
+  }
+  #visit.open, #summary.open { display: flex; }
+  #visit .card, #summary .card {
+    background: var(--cream); border: 5px solid #6b4423; border-radius: 18px; padding: 20px 24px;
+    max-width: 560px; width: 92%; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.4);
+  }
+  #visit h2, #summary h2 { font-size: 24px; color: #2f6b1e; margin-bottom: 6px; }
+  #visit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+  .visit-plot {
+    background: var(--soil); border: 3px solid var(--soil-dark); border-radius: 10px;
+    cursor: pointer; position: relative; overflow: hidden; aspect-ratio: 1;
+  }
+  .visit-plot:hover { outline: 3px solid #fff; }
+  .visit-plot.mature { outline: 3px solid var(--gold); }
+  .visit-plot canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  .visit-plot .label {
+    position: absolute; left: 4px; bottom: 2px; font-size: 11px; font-weight: bold;
+    color: #fff; text-shadow: 1px 1px 0 #000; pointer-events: none;
+  }
+  #visit-controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+  #visit-msg { font-size: 13px; margin-top: 10px; min-height: 18px; }
+  #summary p { font-size: 15px; line-height: 1.6; margin: 6px 0; }
+  #summary .big-num { font-size: 34px; font-weight: bold; color: #e07b00; }
+  #summary button, #visit button {
+    margin-top: 8px; background: #2f9e44; color: #fff; border: 3px solid #1e6b2e; border-radius: 10px;
+    padding: 9px 18px; font-size: 15px; font-weight: bold; cursor: pointer;
+  }
+  #visit button.secondary { background: #f5f5f5; color: var(--ink); border-color: #999; }
+  #visit button.steal-on { background: #c92a2a; border-color: #7a1414; }
+  /* Harvest reveal banner */
+  #reveal {
+    display: none; position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 20;
+    background: var(--cream); border: 4px solid #e07b00; border-radius: 16px; padding: 12px 22px;
+    text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,.35); cursor: pointer; max-width: 90vw;
+  }
+  #reveal.show { display: block; }
+  #reveal .big { font-size: 40px; }
+  #reveal .nm { font-size: 18px; font-weight: bold; }
+  footer { text-align: center; font-size: 12px; color: #4a5a3a; margin-top: 12px; }
+  @media (max-width: 900px) {
+    #layout { flex-direction: column; }
+    #sidebar { flex: 1 1 auto; width: 100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌱 Sprout <span>Seasons</span> 🍰</h1>
+  <p>An original snack &amp; cake garden — plant mystery seeds, grow surprise treats, and sneak snacks from your neighbours' farms. 28 days, 4 seasons.</p>
+</header>
+
+<div id="hud">
+  <div class="chip"><small>Coins</small>🪙 <span id="coins">100</span></div>
+  <div class="chip"><small>Score</small>⭐ <span id="score">0</span></div>
+  <div class="chip" id="season-chip"><small>Season · Day</small><span id="season-day">Spring · Day 1 / 7</span></div>
+  <div class="chip"><small>Weather</small><span id="weather">☀️ Sunny</span></div>
+  <div class="chip"><small>Harvested</small>🧺 <span id="harvested">0</span></div>
+  <div class="chip"><small>Snacks Stolen</small>🥷 <span id="stolen">0</span></div>
+  <div class="chip" id="hand"><small>In hand</small><span id="hand-label">💧 Watering Can</span></div>
+</div>
+
+<div id="layout">
+  <section id="garden-wrap">
+    <h2>🌿 Your Garden — click a plot to use the tool in hand</h2>
+    <div id="garden" role="grid" aria-label="Garden beds"></div>
+
+    <div id="tools" role="toolbar" aria-label="Tools">
+      <button class="tool" data-tool="seed-ordinary">🎁 Ordinary Seed<small>Key 1 · 10🪙</small></button>
+      <button class="tool" data-tool="seed-medium">🎁 Medium Seed<small>Key 2 · 25🪙</small></button>
+      <button class="tool" data-tool="seed-high">🎁 High Seed<small>Key 3 · 60🪙</small></button>
+      <button class="tool active" data-tool="water"><span class="can">🚿</span>Watering Can<small>Key W — in hand</small></button>
+      <button class="tool" data-tool="harvest">🧺 Harvest<small>Key H</small></button>
+    </div>
+
+    <div id="controls">
+      <button class="big" id="next-day">➡️ Next Day (Space / N)</button>
+      <button class="big secondary" id="sound-toggle">🔊 Sound: On (M)</button>
+    </div>
+    <div id="message">Welcome! Buy a mystery seed in the Shop, plant it (keys 1–3), then water it with the can (W). What grows is a surprise!</div>
+    <div id="help">
+      <b>How to play:</b> 1–3 pick a mystery seed · <b>W</b> watering can · <b>H</b> harvest · <b>S</b> steal mode (while visiting a neighbour) ·
+      <b>E</b> encyclopedia · <b>Space / N</b> next day · <b>M</b> sound · watered gifts grow overnight ·
+      mature treats glow gold — harvest to reveal what they are · neighbours may steal your ripe treats at night!
+    </div>
+  </section>
+
+  <aside id="sidebar">
+    <div class="panel" id="shop-panel">
+      <h2>🛒 Mystery Seed Shop — spend coins, grow surprises</h2>
+      <div id="shop-list"></div>
+      <h2 style="margin-top:10px;">🛡️ Farm Upgrades — protect your treats</h2>
+      <div id="upgrade-list"></div>
+    </div>
+
+    <div class="panel">
+      <h2>🌰 Seed Inventory — click a row to pick it up</h2>
+      <div id="seed-list"></div>
+    </div>
+
+    <div class="panel">
+      <h2>🧺 Harvest Inventory — sell your snacks &amp; cakes</h2>
+      <div id="harvest-list"></div>
+      <div style="margin-top:8px; text-align:right;">
+        <button class="buy green" id="sell-all">💰 Sell All</button>
+      </div>
+    </div>
+
+    <div class="panel" id="neighbors-panel">
+      <h2>🏡 Neighbours — visit their farms &amp; steal ripe treats!</h2>
+      <div id="neighbor-list"></div>
+      <h2 style="margin-top:10px;">📜 Steal Log</h2>
+      <div id="steal-log"></div>
+    </div>
+
+    <div class="panel" id="dex-panel">
+      <h2>📖 Snack Encyclopedia — <span id="dex-count">0 / 14</span> collected</h2>
+      <div id="dex-grid"></div>
+      <div id="dex-detail">First harvest (or steal!) of a snack unlocks its entry. Click a tile for details.</div>
+    </div>
+
+    <div class="panel">
+      <h2>📅 Season Calendar — 4 seasons × 7 days</h2>
+      <div id="calendar"></div>
+      <p style="font-size:12px;color:#7a6a4a;margin-top:8px;" id="season-note">Spring: everything grows normally.</p>
+    </div>
+  </aside>
+</div>
+
+<div id="reveal" role="status" title="Click to dismiss"></div>
+
+<div id="visit" role="dialog" aria-label="Neighbour farm visit">
+  <div class="card">
+    <h2 id="visit-title">🏡 Neighbour's Farm</h2>
+    <p id="visit-sub" style="font-size:13px;color:#5a4a2a;"></p>
+    <div id="visit-grid"></div>
+    <div id="visit-controls">
+      <button id="steal-toggle">🥷 Steal Mode: Off (S)</button>
+      <span id="visit-steals" style="align-self:center;font-weight:bold;"></span>
+      <button class="secondary" id="visit-close">← Back Home (Esc)</button>
+    </div>
+    <p id="visit-msg">Turn on Steal Mode, then click a gold-glowing ripe treat to take it.</p>
+  </div>
+</div>
+
+<div id="summary" role="dialog" aria-label="Season-end summary">
+  <div class="card">
+    <h2>🎉 Season Complete!</h2>
+    <p>The year in your snack garden is over.</p>
+    <p class="big-num" id="summary-score">0 points</p>
+    <p id="summary-lines"></p>
+    <p id="summary-grade" style="font-weight:bold;"></p>
+    <button id="play-again">🔄 Play Again</button>
+  </div>
+</div>
+
+<footer>Sprout Seasons — an original game. No network requests, no external assets. All art is drawn in code. Sounds are synthesised with WebAudio.</footer>
+
+<script>
+"use strict";
+/* Sprout Seasons — snack & cake garden. Original, self-contained, no network. */
+
+/* ---------- catalogue: 14 snacks & cakes, 4 rarities ---------- */
+const ITEMS = {
+  chips:    { name: "Potato Chips",        emoji: "🍟", rarity: "common",    sell: 8,   season: "summer" },
+  cookies:  { name: "Cookies",             emoji: "🍪", rarity: "common",    sell: 10,  season: "winter" },
+  candy:    { name: "Candy",               emoji: "🍬", rarity: "common",    sell: 6,   season: "autumn" },
+  popcorn:  { name: "Popcorn",             emoji: "🍿", rarity: "common",    sell: 9,   season: "spring" },
+  donut:    { name: "Donut",               emoji: "🍩", rarity: "rare",      sell: 25,  season: "spring" },
+  cupcake:  { name: "Cupcake",             emoji: "🧁", rarity: "rare",      sell: 30,  season: "summer" },
+  chocolate:{ name: "Chocolate Bar",       emoji: "🍫", rarity: "rare",      sell: 28,  season: "winter" },
+  macaron:  { name: "Macaron",             emoji: "🍡", rarity: "rare",      sell: 35,  season: "autumn" },
+  strawcake:{ name: "Strawberry Cake",     emoji: "🍰", rarity: "epic",      sell: 80,  season: "spring" },
+  matcha:   { name: "Matcha Roll",         emoji: "🍥", rarity: "epic",      sell: 90,  season: "summer" },
+  cheesetart:{name: "Cheese Tart",         emoji: "🧀", rarity: "epic",      sell: 75,  season: "autumn" },
+  tiramisu: { name: "Tiramisu",            emoji: "🍮", rarity: "epic",      sell: 85,  season: "winter" },
+  goldcake: { name: "Golden Birthday Cake",emoji: "🎂", rarity: "legendary", sell: 250, season: "winter" },
+  millecrepe:{name: "Rainbow Mille-Crepe", emoji: "🌈", rarity: "legendary", sell: 300, season: "summer" },
+};
+const ITEM_ORDER = Object.keys(ITEMS);
+const RARITY_LABEL = { common: "Common", rare: "Rare", epic: "Epic", legendary: "Legendary" };
+const RARITY_ITEMS = {};
+ITEM_ORDER.forEach(k => { (RARITY_ITEMS[ITEMS[k].rarity] = RARITY_ITEMS[ITEMS[k].rarity] || []).push(k); });
+
+/* ---------- mystery seed tiers: cost + rarity odds (shown in shop) ---------- */
+const TIERS = {
+  ordinary: { name: "Ordinary Mystery Seed", cost: 10, odds: { common: 80, rare: 18, epic: 2,  legendary: 0 } },
+  medium:   { name: "Medium Mystery Seed",   cost: 25, odds: { common: 45, rare: 40, epic: 13, legendary: 2 } },
+  high:     { name: "High Mystery Seed",     cost: 60, odds: { common: 10, rare: 45, epic: 35, legendary: 10 } },
+};
+const TIER_ORDER = ["ordinary", "medium", "high"];
+
+const SEASONS = [
+  { name: "Spring", emoji: "🌸", mult: 1.0, note: "Spring: everything grows normally. Popcorn, donuts and strawberry cake love it." },
+  { name: "Summer", emoji: "☀️", mult: 1.2, note: "Summer: hot and bright — chips, cupcakes, matcha rolls and mille-crepe grow extra fast." },
+  { name: "Autumn", emoji: "🍂", mult: 1.0, note: "Autumn: cool days — candy, macarons and cheese tarts love it." },
+  { name: "Winter", emoji: "❄️", mult: 0.6, note: "Winter: cold and slow — treats grow only on watered nights, and slowly. Cookies and chocolate don't mind." },
+];
+const DAYS_PER_SEASON = 7;
+const TOTAL_DAYS = 28;
+const ROWS = 4, COLS = 6;
+const STEALS_PER_DAY = 3;
+const UPGRADES = {
+  fence: { name: "Wooden Fence", emoji: "🪵", cost: 100, desc: "Neighbours are less likely to steal from you." },
+  dog:   { name: "Guard Dog",    emoji: "🐕", cost: 150, desc: "Scares off most night-time snack thieves." },
+};
+
+const state = {
+  coins: 100, score: 0, day: 1, // 1..28
+  seeds: { ordinary: 2, medium: 1, high: 0 },
+  harvested: Object.fromEntries(ITEM_ORDER.map(k => [k, 0])),
+  discovered: {}, // itemKey -> true, once ever (selling never erases it)
+  collected: Object.fromEntries(ITEM_ORDER.map(k => [k, 0])), // all-time counts
+  coinsEarned: 0, totalHarvested: 0, totalStolen: 0, timesStolenFrom: 0,
+  tool: "water",
+  weather: "Sunny",
+  sound: true,
+  over: false,
+  fence: false, dog: false,
+  visiting: null, // neighbour index or null
+  stealMode: false,
+  log: [],
+  // plots: {item: null|itemKey (rolled at planting, hidden until mature), stage: 0..3, watered: bool}
+  plots: Array.from({ length: ROWS * COLS }, () => ({ item: null, stage: 0, watered: false })),
+  neighbors: [
+    { name: "Momo", avatar: "🐰", title: "Momo the Bunny", dogChance: 0,    dogNote: "no guard dog — easy pickings!", plots: [], stealsLeft: STEALS_PER_DAY },
+    { name: "Bobo", avatar: "🐻", title: "Bobo the Bear",  dogChance: 0.25, dogNote: "has a sleepy guard dog (25% catch).", plots: [], stealsLeft: STEALS_PER_DAY },
+    { name: "Lulu", avatar: "🐱", title: "Lulu the Cat",   dogChance: 0.4,  dogNote: "has a fierce guard dog (40% catch).", plots: [], stealsLeft: STEALS_PER_DAY },
+  ],
+};
+
+function seasonIndex() { return Math.min(SEASONS.length - 1, Math.floor((state.day - 1) / DAYS_PER_SEASON)); }
+function dayInSeason() { return state.day > TOTAL_DAYS ? DAYS_PER_SEASON : ((state.day - 1) % DAYS_PER_SEASON) + 1; }
+function season() { return SEASONS[seasonIndex()]; }
+function dexCollected() { return Object.keys(state.discovered).length; }
+
+/* ---------- mystery roll ---------- */
+function rollItem(tierKey) {
+  const odds = TIERS[tierKey].odds;
+  const r = Math.random() * 100;
+  let acc = 0, rarity = "common";
+  for (const rar of ["common", "rare", "epic", "legendary"]) {
+    acc += odds[rar];
+    if (r < acc) { rarity = rar; break; }
+  }
+  const pool = RARITY_ITEMS[rarity];
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+/* ---------- sound: tiny WebAudio bleeps, no files ---------- */
+let audioCtx = null;
+function beep(freq, dur = 0.09, type = "sine", vol = 0.12) {
+  if (!state.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* sound is optional */ }
+}
+const sfx = {
+  plant: () => beep(420, 0.08, "triangle"),
+  water: () => { beep(600, 0.07, "sine"); setTimeout(() => beep(760, 0.07, "sine"), 70); },
+  harvest: () => { beep(880, 0.08, "triangle"); setTimeout(() => beep(1170, 0.1, "triangle"), 80); },
+  coin: () => beep(1320, 0.12, "sine", 0.1),
+  error: () => beep(160, 0.12, "square", 0.07),
+  steal: () => { beep(500, 0.06, "square", 0.08); setTimeout(() => beep(900, 0.08, "square", 0.08), 80); },
+};
+
+/* ---------- pixel-art drawing (canvas, drawn in code) ---------- */
+function px(ctx, x, y, w, h, colour) { ctx.fillStyle = colour; ctx.fillRect(x, y, w, h); }
+function drawGift(ctx, S, stage) {
+  // A wrapped mystery gift that grows as the dough rises; "?" hides the surprise.
+  const w = stage === 0 ? 14 : stage === 1 ? 20 : 26;
+  const h = stage === 0 ? 10 : stage === 1 ? 14 : 18;
+  const x = Math.round((S - w) / 2), y = S - 6 - h;
+  const colour = stage === 0 ? "#c98f4e" : stage === 1 ? "#e07b00" : "#d6336c";
+  const lid = stage === 0 ? "#e0aa6e" : stage === 1 ? "#f59e42" : "#e8597c";
+  if (stage === 1) { // sprout leaves poking out of the gift
+    px(ctx, 16, y - 6, 7, 4, "#7ed957"); px(ctx, 25, y - 8, 7, 4, "#5cb85c");
+  }
+  px(ctx, x, y, w, h, colour);
+  px(ctx, x, y, w, 3, lid);
+  px(ctx, x + Math.floor(w / 2) - 2, y, 4, h, "#fff3d6"); // ribbon
+  px(ctx, x, y + Math.floor(h / 2) - 2, w, 4, "#fff3d6");
+  px(ctx, x + Math.floor(w / 2) - 6, y - 4, 5, 4, "#ffd43b"); // bow
+  px(ctx, x + Math.floor(w / 2) + 1, y - 4, 5, 4, "#ffd43b");
+  ctx.fillStyle = "#fff"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("?", S / 2, y + h / 2 + 1);
+}
+function drawPlant(canvas, itemKey, stage) {
+  const ctx = canvas.getContext("2d");
+  const S = canvas.width;
+  ctx.clearRect(0, 0, S, S);
+  ctx.imageSmoothingEnabled = false;
+  if (!itemKey) {
+    px(ctx, 10, 34, 4, 3, "#5d3a1a"); px(ctx, 26, 30, 4, 3, "#5d3a1a"); px(ctx, 18, 38, 5, 3, "#4a2c12");
+    return;
+  }
+  if (stage < 3) { drawGift(ctx, S, stage); return; }
+  // mature: the surprise is revealed!
+  ctx.font = "30px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(ITEMS[itemKey].emoji, S / 2, S / 2 + 2);
+  px(ctx, 4, 4, 3, 3, "#ffd43b"); px(ctx, S - 7, 6, 3, 3, "#ffd43b"); px(ctx, 8, S - 8, 3, 3, "#fff3d6");
+}
+
+/* ---------- neighbour farms ---------- */
+function genNeighborPlots() {
+  // 6 plots, random treats at random stages; always at least 2 ripe ones to steal.
+  const plots = [];
+  for (let i = 0; i < 6; i++) {
+    const tier = TIER_ORDER[Math.floor(Math.random() * TIER_ORDER.length)];
+    plots.push({ item: rollItem(tier), stage: Math.floor(Math.random() * 4) });
+  }
+  plots[0].stage = 3; plots[1].stage = 3;
+  return plots;
+}
+state.neighbors.forEach(n => { n.plots = genNeighborPlots(); });
+
+function addLog(text) {
+  state.log.unshift(`Day ${state.day} — ${text}`);
+  if (state.log.length > 12) state.log.length = 12;
+}
+
+/* ---------- rendering ---------- */
+const gardenEl = document.getElementById("garden");
+const plotEls = [];
+for (let i = 0; i < ROWS * COLS; i++) {
+  const d = document.createElement("div");
+  d.className = "plot"; d.setAttribute("role", "gridcell");
+  d.dataset.index = i;
+  const cv = document.createElement("canvas");
+  cv.width = 48; cv.height = 48;
+  d.appendChild(cv);
+  const lab = document.createElement("span");
+  lab.className = "label";
+  d.appendChild(lab);
+  d.addEventListener("click", () => useToolOn(i));
+  gardenEl.appendChild(d);
+  plotEls.push(d);
+}
+
+const visitGrid = document.getElementById("visit-grid");
+const visitPlotEls = [];
+for (let i = 0; i < 6; i++) {
+  const d = document.createElement("div");
+  d.className = "visit-plot";
+  const cv = document.createElement("canvas");
+  cv.width = 48; cv.height = 48;
+  d.appendChild(cv);
+  const lab = document.createElement("span");
+  lab.className = "label";
+  d.appendChild(lab);
+  d.addEventListener("click", () => stealFromPlot(i));
+  visitGrid.appendChild(d);
+  visitPlotEls.push(d);
+}
+
+function oddsHtml(tierKey) {
+  const o = TIERS[tierKey].odds;
+  return `<span class="odds">Odds: <b class="common">Common ${o.common}%</b> · <b class="rare">Rare ${o.rare}%</b> · <b class="epic">Epic ${o.epic}%</b> · <b class="legendary">Legendary ${o.legendary}%</b></span>`;
+}
+
+function render() {
+  document.getElementById("coins").textContent = state.coins;
+  document.getElementById("score").textContent = state.score;
+  document.getElementById("season-day").textContent = `${season().emoji} ${season().name} · Day ${dayInSeason()} / ${DAYS_PER_SEASON}  (Day ${Math.min(state.day, TOTAL_DAYS)} / ${TOTAL_DAYS})`;
+  document.getElementById("season-chip").className = "chip season-" + season().name.toLowerCase();
+  document.getElementById("weather").textContent =
+    state.weather === "Rainy" ? "🌧️ Rainy — free watering!" :
+    state.weather === "Cloudy" ? "☁️ Cloudy" : "☀️ Sunny";
+  document.getElementById("harvested").textContent = state.totalHarvested;
+  document.getElementById("stolen").textContent = state.totalStolen;
+  const handNames = { water: "💧 Watering Can", harvest: "🧺 Harvest" };
+  document.getElementById("hand-label").textContent =
+    state.tool.startsWith("seed-") ? `🎁 ${TIERS[state.tool.slice(5)].name}` : handNames[state.tool];
+
+  state.plots.forEach((p, i) => {
+    const el = plotEls[i];
+    el.classList.toggle("watered", !!p.watered);
+    el.classList.toggle("mature", !!p.item && p.stage >= 3);
+    drawPlant(el.querySelector("canvas"), p.item, p.stage);
+    el.querySelector(".label").textContent = p.item
+      ? (p.stage >= 3 ? "READY!" : ["gift", "sprout", "rising", "ready"][p.stage])
+      : "";
+  });
+
+  document.querySelectorAll(".tool").forEach(b => b.classList.toggle("active", b.dataset.tool === state.tool));
+
+  // shop
+  const shop = document.getElementById("shop-list");
+  shop.innerHTML = "";
+  TIER_ORDER.forEach(key => {
+    const t = TIERS[key];
+    const row = document.createElement("div");
+    row.className = "seed-row" + (state.tool === "seed-" + key ? " active" : "");
+    row.innerHTML = `<div class="gift t-${key}">🎁</div>
+      <div class="info"><b>${t.name}</b> — ${t.cost} 🪙<br>${oddsHtml(key)}</div>`;
+    const buy = document.createElement("button"); buy.className = "buy"; buy.textContent = `Buy +1 (${t.cost}🪙)`;
+    buy.disabled = state.coins < t.cost || state.over;
+    buy.addEventListener("click", e => { e.stopPropagation(); buySeed(key); });
+    row.addEventListener("click", () => selectTool("seed-" + key));
+    row.appendChild(buy);
+    shop.appendChild(row);
+  });
+
+  // upgrades
+  const up = document.getElementById("upgrade-list");
+  up.innerHTML = "";
+  Object.entries(UPGRADES).forEach(([key, u]) => {
+    const owned = state[key];
+    const row = document.createElement("div");
+    row.className = "seed-row";
+    row.innerHTML = `<div class="gift">${u.emoji}</div>
+      <div class="info"><b>${u.name}</b> — ${owned ? "✅ Owned" : u.cost + " 🪙"}<br><span class="sub">${u.desc}</span></div>`;
+    const buy = document.createElement("button"); buy.className = "buy green"; buy.textContent = owned ? "Owned" : `Buy (${u.cost}🪙)`;
+    buy.disabled = owned || state.coins < u.cost || state.over;
+    buy.addEventListener("click", () => buyUpgrade(key));
+    row.appendChild(buy);
+    up.appendChild(row);
+  });
+
+  // seed inventory
+  const seedList = document.getElementById("seed-list");
+  seedList.innerHTML = "";
+  TIER_ORDER.forEach(key => {
+    const t = TIERS[key];
+    const row = document.createElement("div");
+    row.className = "seed-row" + (state.tool === "seed-" + key ? " active" : "");
+    row.innerHTML = `<div class="gift t-${key}">🎁</div>
+      <div class="info"><b>${t.name}</b> — have <b>${state.seeds[key]}</b><br><span class="sub">Click to pick up, then click an empty plot to plant.</span></div>`;
+    row.addEventListener("click", () => selectTool("seed-" + key));
+    seedList.appendChild(row);
+  });
+
+  // harvest inventory + sell
+  const hl = document.getElementById("harvest-list");
+  const haveAny = ITEM_ORDER.some(k => state.harvested[k] > 0);
+  hl.innerHTML = haveAny
+    ? ITEM_ORDER.filter(k => state.harvested[k] > 0).map(key => {
+        const it = ITEMS[key];
+        return `<div class="row"><span class="nm">${it.emoji} ${it.name} <span class="rarity-tag rarity-${it.rarity}">${RARITY_LABEL[it.rarity]}</span></span><span>×<b>${state.harvested[key]}</b> · ${it.sell} 🪙 each</span><button class="buy" data-sell="${key}">Sell 1</button></div>`;
+      }).join("")
+    : `<div class="row"><span>Nothing yet — harvest a ripe treat!</span><span></span></div>`;
+  hl.innerHTML += `<div class="row"><span>💰 Total coins earned from selling</span><span><b>${state.coinsEarned} 🪙</b></span></div>`;
+  hl.querySelectorAll("[data-sell]").forEach(b => b.addEventListener("click", () => sellItem(b.dataset.sell)));
+  document.getElementById("sell-all").disabled = !haveAny || state.over;
+
+  // neighbours
+  const nl = document.getElementById("neighbor-list");
+  nl.innerHTML = "";
+  state.neighbors.forEach((n, ni) => {
+    const ripe = n.plots.filter(p => p.stage >= 3).length;
+    const card = document.createElement("div");
+    card.className = "neigh";
+    card.innerHTML = `<div class="top"><span><b>${n.avatar} ${n.title}</b></span>
+        <button class="buy" data-visit="${ni}">🏡 Visit</button></div>
+      <div class="sub">${n.dogNote}<br>🍰 ${ripe} ripe treat${ripe === 1 ? "" : "s"} on their farm · 🥷 steals left today: <b>${n.stealsLeft}</b></div>`;
+    card.querySelector("[data-visit]").addEventListener("click", () => visitNeighbor(ni));
+    nl.appendChild(card);
+  });
+  document.getElementById("steal-log").innerHTML = state.log.length
+    ? state.log.map(l => `<div>${l}</div>`).join("")
+    : `<div>No stealing yet… visit a neighbour and take a ripe treat!</div>`;
+
+  // encyclopedia
+  document.getElementById("dex-count").textContent = `${dexCollected()} / ${ITEM_ORDER.length}`;
+  const grid = document.getElementById("dex-grid");
+  grid.innerHTML = "";
+  ITEM_ORDER.forEach(key => {
+    const it = ITEMS[key];
+    const unlocked = !!state.discovered[key];
+    const tile = document.createElement("div");
+    tile.className = "dex-tile" + (unlocked ? "" : " locked");
+    tile.title = unlocked ? `${it.name} — ${RARITY_LABEL[it.rarity]} · sells ${it.sell} 🪙 · collected ×${state.collected[key]}` : "??? — not discovered yet";
+    tile.innerHTML = unlocked ? `${it.emoji}${state.collected[key] > 1 ? `<span class="cnt">×${state.collected[key]}</span>` : ""}` : "?";
+    tile.addEventListener("click", () => showDexDetail(key, tile));
+    grid.appendChild(tile);
+  });
+
+  // season calendar
+  const cal = document.getElementById("calendar");
+  cal.innerHTML = "";
+  SEASONS.forEach((s, si) => {
+    const box = document.createElement("div");
+    box.className = "season" + (si === seasonIndex() ? " current" : "");
+    let days = "";
+    for (let d = 1; d <= DAYS_PER_SEASON; d++) {
+      const abs = si * DAYS_PER_SEASON + d;
+      const cls = abs < state.day ? "done" : abs === state.day ? "today" : "future";
+      days += `<span class="day ${cls}">${d}</span>`;
+    }
+    box.innerHTML = `<div class="name">${s.emoji} ${s.name}</div><div class="mult">growth ×${s.mult}</div><div class="days">${days}</div>`;
+    cal.appendChild(box);
+  });
+  document.getElementById("season-note").textContent = season().note;
+  document.getElementById("sound-toggle").textContent = state.sound ? "🔊 Sound: On (M)" : "🔇 Sound: Off (M)";
+
+  renderVisit();
+}
+
+function showDexDetail(key, tile) {
+  document.querySelectorAll(".dex-tile").forEach(t => t.classList.remove("sel"));
+  tile.classList.add("sel");
+  const it = ITEMS[key];
+  const el = document.getElementById("dex-detail");
+  if (state.discovered[key]) {
+    el.innerHTML = `${it.emoji} <b>${it.name}</b> — <span class="rarity-tag rarity-${it.rarity}">${RARITY_LABEL[it.rarity]}</span> · sells ${it.sell} 🪙 · collected ×${state.collected[key]} · loves ${it.season}.`;
+  } else {
+    el.textContent = "??? — not discovered yet. Grow or steal one to unlock it!";
+  }
+}
+
+function renderVisit() {
+  if (state.visiting === null) return;
+  const n = state.neighbors[state.visiting];
+  document.getElementById("visit-title").textContent = `🏡 ${n.title}'s Farm`;
+  document.getElementById("visit-sub").textContent = `${n.avatar} ${n.dogNote} You can steal up to ${STEALS_PER_DAY} ripe treats per neighbour per day.`;
+  document.getElementById("visit-steals").textContent = `🥷 Steals left today: ${n.stealsLeft}`;
+  const btn = document.getElementById("steal-toggle");
+  btn.textContent = state.stealMode ? "🥷 Steal Mode: ON (S)" : "🥷 Steal Mode: Off (S)";
+  btn.classList.toggle("steal-on", state.stealMode);
+  n.plots.forEach((p, i) => {
+    const el = visitPlotEls[i];
+    el.classList.toggle("mature", p.stage >= 3);
+    drawPlant(el.querySelector("canvas"), p.item, p.stage);
+    el.querySelector(".label").textContent = p.stage >= 3 ? "RIPE!" : ["gift", "sprout", "rising"][p.stage];
+  });
+}
+
+function setMessage(t) { document.getElementById("message").textContent = t; }
+function setVisitMessage(t) { document.getElementById("visit-msg").textContent = t; }
+
+let revealTimer = null;
+function showReveal(itemKey, how) {
+  const it = ITEMS[itemKey];
+  const el = document.getElementById("reveal");
+  el.innerHTML = `<div class="big">${it.emoji}</div><div class="nm">${it.name}</div>
+    <div><span class="rarity-tag rarity-${it.rarity}">${RARITY_LABEL[it.rarity]}</span> · sells for ${it.sell} 🪙</div>
+    <div style="font-size:12px;color:#7a6a4a;">${how} — click to dismiss</div>`;
+  el.classList.add("show");
+  clearTimeout(revealTimer);
+  revealTimer = setTimeout(() => el.classList.remove("show"), 3000);
+}
+document.getElementById("reveal").addEventListener("click", () => document.getElementById("reveal").classList.remove("show"));
+
+function selectTool(t) {
+  state.tool = t; sfx.plant(); render();
+  const names = { water: "Watering Can", harvest: "Harvest tool" };
+  setMessage(t.startsWith("seed-") ? `Holding a ${TIERS[t.slice(5)].name} — click an empty plot to plant it. What's inside is a surprise!` : `Holding the ${names[t]} — click a plot.`);
+}
+function buySeed(key) {
+  if (state.coins < TIERS[key].cost) { sfx.error(); setMessage(`Not enough coins for a ${TIERS[key].name}.`); return; }
+  state.coins -= TIERS[key].cost; state.seeds[key] += 1; sfx.coin(); render();
+  setMessage(`Bought 1 ${TIERS[key].name}. You now have ${state.seeds[key]}.`);
+}
+function buyUpgrade(key) {
+  const u = UPGRADES[key];
+  if (state[key]) return;
+  if (state.coins < u.cost) { sfx.error(); setMessage(`Not enough coins for the ${u.name}.`); return; }
+  state.coins -= u.cost; state[key] = true; sfx.coin(); render();
+  setMessage(`Bought the ${u.emoji} ${u.name}! Your garden is safer at night.`);
+}
+
+function collectItem(itemKey, how) {
+  const first = !state.discovered[itemKey];
+  state.discovered[itemKey] = true;
+  state.collected[itemKey] += 1;
+  state.harvested[itemKey] += 1;
+  state.totalHarvested += 1;
+  state.score += 5;
+  if (first) addLog(`You discovered a new snack: ${ITEMS[itemKey].emoji} ${ITEMS[itemKey].name} (${RARITY_LABEL[ITEMS[itemKey].rarity]})!`);
+  showReveal(itemKey, how);
+}
+
+function useToolOn(i) {
+  if (state.over) { setMessage("The season is over — press Play Again to start a new year."); return; }
+  const p = state.plots[i];
+  if (state.tool.startsWith("seed-")) {
+    const key = state.tool.slice(5);
+    if (p.item) { sfx.error(); setMessage("That plot is already planted. Harvest it first, or water it."); return; }
+    if (state.seeds[key] <= 0) { sfx.error(); setMessage(`No ${TIERS[key].name}s left — buy more in the Shop.`); return; }
+    state.seeds[key] -= 1; p.item = rollItem(key); p.stage = 0; p.watered = false;
+    sfx.plant(); render(); setMessage(`Planted a ${TIERS[key].name}. Water it so it grows overnight — what's inside is a mystery until it ripens!`);
+    return;
+  }
+  if (state.tool === "water") {
+    if (!p.item) { sfx.error(); setMessage("Nothing planted here — plant a mystery seed first."); return; }
+    if (p.stage >= 3) { setMessage("Already fully grown — harvest it to reveal the surprise!"); return; }
+    if (p.watered) { setMessage("Already watered today."); return; }
+    p.watered = true; sfx.water(); render(); setMessage("💧 Watered! It will grow tonight.");
+    return;
+  }
+  // harvest
+  if (!p.item) { sfx.error(); setMessage("Nothing to harvest here."); return; }
+  if (p.stage < 3) { sfx.error(); setMessage(`Not ready yet — it is still ${["a wrapped gift", "a sprout", "rising dough"][p.stage]}. Water it and wait.`); return; }
+  const key = p.item;
+  collectItem(key, "Harvested!");
+  state.plots[i] = { item: null, stage: 0, watered: false };
+  sfx.harvest(); render();
+  setMessage(`🧺 Harvested a ${ITEMS[key].emoji} ${ITEMS[key].name} (${RARITY_LABEL[ITEMS[key].rarity]})! Sell it for ${ITEMS[key].sell} coins.`);
+}
+
+/* ---------- neighbours: visit & steal ---------- */
+function visitNeighbor(ni) {
+  if (state.over) { setMessage("The season is over — press Play Again to start a new year."); return; }
+  state.visiting = ni; state.stealMode = false;
+  document.getElementById("visit").classList.add("open");
+  renderVisit();
+  setVisitMessage("Turn on Steal Mode, then click a gold-glowing ripe treat to take it.");
+}
+function closeVisit() {
+  state.visiting = null; state.stealMode = false;
+  document.getElementById("visit").classList.remove("open");
+}
+function toggleStealMode() {
+  if (state.visiting === null) { setMessage("Steal Mode only works while visiting a neighbour — click Visit on a neighbour card!"); return; }
+  state.stealMode = !state.stealMode; sfx.plant(); renderVisit();
+  setVisitMessage(state.stealMode ? "🥷 Steal Mode ON — click a ripe treat to steal it!" : "Steal Mode off.");
+}
+function stealFromPlot(pi) {
+  if (state.visiting === null) return;
+  const n = state.neighbors[state.visiting];
+  const p = n.plots[pi];
+  if (!p || p.stage < 3) { setVisitMessage("That treat is still growing — only ripe (gold-glowing) treats can be stolen."); sfx.error(); return; }
+  if (!state.stealMode) { setVisitMessage("Turn on Steal Mode (S) first, then click the ripe treat!"); return; }
+  if (n.stealsLeft <= 0) { setVisitMessage(`No steals left at ${n.name}'s farm today — come back tomorrow!`); sfx.error(); return; }
+  if (Math.random() < n.dogChance) {
+    addLog(`🐕 Caught by ${n.name}'s guard dog! Your steal failed.`);
+    sfx.error(); render();
+    setVisitMessage(`🐕 ${n.name}'s guard dog caught you! No treat this time — try again (your steal limit is not used up).`);
+    return;
+  }
+  n.stealsLeft -= 1;
+  const key = p.item;
+  collectItem(key, `Stolen from ${n.name}!`);
+  state.totalStolen += 1; state.score += 20;
+  addLog(`You stole a ${ITEMS[key].emoji} ${ITEMS[key].name} from ${n.name}!`);
+  // the stolen plot regrows a fresh mystery gift
+  n.plots[pi] = { item: rollItem(TIER_ORDER[Math.floor(Math.random() * TIER_ORDER.length)]), stage: 0 };
+  sfx.steal(); render();
+  setVisitMessage(`🥷 You stole a ${ITEMS[key].emoji} ${ITEMS[key].name} (${RARITY_LABEL[ITEMS[key].rarity]}) from ${n.name}! Steals left today: ${n.stealsLeft}.`);
+}
+
+/* ---------- selling ---------- */
+function sellItem(key) {
+  if (state.harvested[key] <= 0) return;
+  state.harvested[key] -= 1;
+  state.coins += ITEMS[key].sell; state.coinsEarned += ITEMS[key].sell;
+  state.score += ITEMS[key].sell * 10;
+  sfx.coin(); render();
+  setMessage(`💰 Sold a ${ITEMS[key].emoji} ${ITEMS[key].name} for ${ITEMS[key].sell} coins!`);
+}
+function sellAll() {
+  let n = 0, total = 0;
+  ITEM_ORDER.forEach(k => {
+    if (state.harvested[k] > 0) { n += state.harvested[k]; total += state.harvested[k] * ITEMS[k].sell; state.harvested[k] = 0; }
+  });
+  if (!n) { setMessage("Nothing to sell yet."); return; }
+  state.coins += total; state.coinsEarned += total; state.score += total * 10;
+  sfx.coin(); render();
+  setMessage(`💰 Sold ${n} treat${n === 1 ? "" : "s"} for ${total} coins! Spend them on better mystery seeds.`);
+}
+
+/* ---------- days, weather, night-time thieves ---------- */
+function rollWeather() {
+  const r = Math.random();
+  state.weather = r < 0.25 ? "Rainy" : r < 0.45 ? "Cloudy" : "Sunny";
+  if (state.weather === "Rainy") state.plots.forEach(p => { if (p.item) p.watered = true; });
+}
+function npcSteal() {
+  // Each neighbour may try to steal one ripe treat from your garden overnight.
+  state.neighbors.forEach(n => {
+    const ripeIdx = state.plots.map((p, i) => (p.item && p.stage >= 3 ? i : -1)).filter(i => i >= 0);
+    if (!ripeIdx.length) return;
+    if (Math.random() >= 0.35) return; // no attempt tonight
+    const blockedByDog = state.dog && Math.random() < 0.6;
+    const blockedByFence = !blockedByDog && state.fence && Math.random() < 0.4;
+    if (blockedByDog) { addLog(`🐕 Your guard dog scared off ${n.name}!`); return; }
+    if (blockedByFence) { addLog(`🪵 ${n.name} was stopped by your fence!`); return; }
+    const i = ripeIdx[Math.floor(Math.random() * ripeIdx.length)];
+    const key = state.plots[i].item;
+    state.plots[i] = { item: null, stage: 0, watered: false };
+    state.timesStolenFrom += 1;
+    addLog(`😱 ${n.name} stole your ripe ${ITEMS[key].emoji} ${ITEMS[key].name} overnight!`);
+  });
+}
+function nextDay() {
+  if (state.over) return;
+  let grew = 0;
+  state.plots.forEach(p => {
+    if (!p.item || !p.watered || p.stage >= 3) return;
+    let gain = 1;
+    if (ITEMS[p.item].season === season().name.toLowerCase()) gain += 1; // favourite season
+    if (season().name === "Winter") gain = 1; // winter caps the bonus
+    p.stage = Math.min(3, p.stage + gain); grew++;
+    p.watered = false;
+  });
+  npcSteal();
+  state.day += 1;
+  // neighbours' farms refresh and steal limits reset each day
+  state.neighbors.forEach(n => { n.plots = genNeighborPlots(); n.stealsLeft = STEALS_PER_DAY; });
+  if (state.day > TOTAL_DAYS) { endGame(); return; }
+  rollWeather();
+  sfx.plant(); render();
+  setMessage(grew
+    ? `Day ${state.day} — ${season().name}, ${state.weather}. ${grew} treat${grew > 1 ? "s" : ""} grew overnight!${state.weather === "Rainy" ? " Rain watered everything." : ""}`
+    : `Day ${state.day} — ${season().name}, ${state.weather}. Nothing grew — remember to water your gifts!${state.weather === "Rainy" ? " Rain watered everything." : ""}`);
+}
+function endGame() {
+  state.over = true; render();
+  const grade = state.score >= 1500 ? "🏆 Master Snack Gardener!" : state.score >= 900 ? "🌟 Great Snack Gardener!" : state.score >= 400 ? "🌱 Good Snack Gardener" : "🌿 Sprouting Gardener — try planting earlier next time!";
+  document.getElementById("summary-score").textContent = `${state.score} points`;
+  document.getElementById("summary-lines").innerHTML =
+    `🧺 Harvested <b>${state.totalHarvested}</b> treats · 🥷 stole <b>${state.totalStolen}</b> · 😱 stolen from <b>${state.timesStolenFrom}</b> time${state.timesStolenFrom === 1 ? "" : "s"}<br>` +
+    `📖 Encyclopedia: <b>${dexCollected()} / ${ITEM_ORDER.length}</b> snacks discovered<br>` +
+    `🪙 Earned <b>${state.coinsEarned}</b> coins from selling · ended with <b>${state.coins}</b> coins<br>` +
+    ITEM_ORDER.filter(k => state.harvested[k] > 0).map(k => `${ITEMS[k].emoji} ${ITEMS[k].name}: ${state.harvested[k]}`).join(" · ");
+  document.getElementById("summary-grade").textContent = grade;
+  document.getElementById("summary").classList.add("open");
+  setMessage("Season complete! See your harvest summary.");
+}
+function resetGame() {
+  state.coins = 100; state.score = 0; state.day = 1;
+  state.seeds = { ordinary: 2, medium: 1, high: 0 };
+  state.harvested = Object.fromEntries(ITEM_ORDER.map(k => [k, 0]));
+  state.discovered = {};
+  state.collected = Object.fromEntries(ITEM_ORDER.map(k => [k, 0]));
+  state.coinsEarned = 0; state.totalHarvested = 0; state.totalStolen = 0; state.timesStolenFrom = 0;
+  state.tool = "water"; state.weather = "Sunny"; state.over = false;
+  state.fence = false; state.dog = false;
+  state.visiting = null; state.stealMode = false; state.log = [];
+  state.plots = Array.from({ length: ROWS * COLS }, () => ({ item: null, stage: 0, watered: false }));
+  state.neighbors.forEach(n => { n.plots = genNeighborPlots(); n.stealsLeft = STEALS_PER_DAY; });
+  document.getElementById("summary").classList.remove("open");
+  document.getElementById("visit").classList.remove("open");
+  document.getElementById("reveal").classList.remove("show");
+  rollWeather(); state.weather = "Sunny";
+  render(); setMessage("New year! Buy a mystery seed in the Shop, plant it (1–3), then water it.");
+}
+
+document.querySelectorAll(".tool").forEach(b => b.addEventListener("click", () => selectTool(b.dataset.tool)));
+document.getElementById("next-day").addEventListener("click", nextDay);
+document.getElementById("play-again").addEventListener("click", resetGame);
+document.getElementById("sound-toggle").addEventListener("click", () => { state.sound = !state.sound; render(); });
+document.getElementById("sell-all").addEventListener("click", sellAll);
+document.getElementById("visit-close").addEventListener("click", closeVisit);
+document.getElementById("steal-toggle").addEventListener("click", toggleStealMode);
+document.addEventListener("keydown", e => {
+  if (e.key === "1") selectTool("seed-ordinary");
+  else if (e.key === "2") selectTool("seed-medium");
+  else if (e.key === "3") selectTool("seed-high");
+  else if (e.key.toLowerCase() === "w") selectTool("water");
+  else if (e.key.toLowerCase() === "h") selectTool("harvest");
+  else if (e.key.toLowerCase() === "s") toggleStealMode();
+  else if (e.key.toLowerCase() === "e") {
+    const p = document.getElementById("dex-panel");
+    p.scrollIntoView({ behavior: "smooth", block: "center" });
+    p.classList.remove("flash"); void p.offsetWidth; p.classList.add("flash");
+    setMessage(`📖 Encyclopedia: ${dexCollected()} / ${ITEM_ORDER.length} snacks discovered.`);
+  }
+  else if (e.key.toLowerCase() === "m") { state.sound = !state.sound; render(); }
+  else if (e.key === " " || e.key.toLowerCase() === "n") { e.preventDefault(); nextDay(); }
+  else if (e.key === "Escape") closeVisit();
+});
+
+/* Test hooks (used by the local Playwright test only; not part of play). */
+window.GARDEN = { state, ITEMS, TIERS, UPGRADES, selectTool, useToolOn, nextDay, buySeed, buyUpgrade, resetGame, endGame, visitNeighbor, closeVisit, toggleStealMode, stealFromPlot, sellItem, sellAll, rollItem };
+
+render();
+</script>
+</body>
+</html>
